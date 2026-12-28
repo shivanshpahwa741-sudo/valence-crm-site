@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valence: remembers every call, tells you who to chase</title>
+<meta name="description" content="Talk for 20 seconds after a call. Valence keeps what they said and what you promised, then tells you who to chase.">
+<style>
+@font-face{font-family:Garamond;src:url(__G__) format("woff2");font-weight:400 800;font-display:block}
+@font-face{font-family:Term;src:url(__M__) format("woff2");font-weight:400}
+@font-face{font-family:Term;src:url(__MB__) format("woff2");font-weight:700}
+:root{--room:#d9dbda;--room2:#cfd2d1;--card:#fbf9f3;--ink:#191a1c;--mut:#4d5053;--line:#c9c8c1;--red:#8c1c1f;--ease:cubic-bezier(.16,1,.3,1);
+--cs:0 1px 0 #e6e2d6,0 2px 0 #d9d4c5,0 3px 2px rgba(25,26,28,.25),0 26px 44px -16px rgba(25,26,28,.38)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:500 21px/1.42 Garamond,Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink);background:var(--room);-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:var(--ink);color:var(--card)}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+h1,h2,h3{font-weight:500;text-wrap:balance}
+h1{font-size:clamp(3.1rem,6.3vw,5.9rem);line-height:.96;letter-spacing:-.03em}
+h2{font-size:clamp(2.4rem,4.6vw,4rem);line-height:1.02;letter-spacing:-.025em;max-width:17ch}
+p{text-wrap:pretty;max-width:60ch}
+.lede{font-size:23px;color:var(--mut);margin-top:20px;max-width:44ch}
+section{padding:130px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px 2px;background:var(--ink);color:var(--card);text-decoration:none;font-size:20px;transition:background .2s}
+.btn{text-shadow:none}.btn:hover{background:#3a3c40}
+.link{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;padding:10px 0;color:inherit}.link:hover{text-decoration-thickness:2px}
+.card{background:var(--card);box-shadow:var(--cs);text-shadow:0 1px 0 #fff}
+nav{padding:26px 0}nav .wrap{display:flex;gap:34px;align-items:center}
+.logo{display:flex;align-items:center;gap:11px;font-size:25px;letter-spacing:-.01em;text-decoration:none;color:inherit;margin-right:auto}
+nav a.n{color:inherit;text-decoration:none;padding:10px 0;font-size:19px}nav a.n:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+
+.hero{padding:52px 0 120px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:64px;align-items:center}
+.sub{font-size:23px;margin:28px 0 32px;max-width:35ch}
+.acts{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+#demo{min-height:400px;padding:30px 36px 28px;display:flex;flex-direction:column}
+#demo header{display:flex;justify-content:space-between;gap:16px;font-size:18px}
+.mid{margin:auto;text-align:center;padding:20px 0}
+.mid b{display:block;font-weight:500;font-size:38px;letter-spacing:-.015em;line-height:1.1}.mid span{font-size:20px}
+#demo footer{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;margin-top:auto}
+.rec-b{display:inline-flex;align-items:center;gap:12px;min-height:44px}.rec-b i{width:15px;height:15px;border-radius:50%;background:var(--red);transition:transform .3s var(--ease)}.rec-b:hover i{transform:scale(1.3)}
+.rec-b span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.said{font-size:25px;line-height:1.34;margin:24px 0;letter-spacing:-.005em}
+.live{display:inline-flex;gap:10px;align-items:center}.live i{width:11px;height:11px;border-radius:50%;background:var(--red);animation:bl 1.4s infinite alternate}@keyframes bl{to{opacity:.35}}
+.rec{margin:22px 0 20px}.rec div{display:grid;grid-template-columns:124px 1fr;gap:16px;padding:11px 0;border-top:1px solid var(--line)}
+.rec dt{color:var(--mut);font-size:19px}.rec dd{margin:0;font-size:22px;line-height:1.28;grid-column:2}.rec dt+dd{grid-column:auto}.rec .owe dd{color:var(--red)}
+textarea{width:100%;min-height:128px;margin:12px 0 8px;padding:12px 14px;border:1px solid #77787a;background:#fff;border-radius:0;resize:vertical;caret-color:var(--red)}
+textarea::placeholder{color:#66696c}.note{font-size:17px;color:var(--mut)}.err{color:var(--red);font-size:18px}
+#demo label{font-size:26px;margin-top:20px;letter-spacing:-.01em}
+
+.chaos{padding:0;height:520vh;position:relative}
+.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--room)}
+.pin canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:50%;bottom:9vh;translate:-50% 0;width:max-content;max-width:min(92vw,820px);background:#000;color:#fff;font-size:clamp(1.9rem,3.7vw,3.2rem);line-height:1.06;letter-spacing:-.02em;padding:20px 30px 25px;text-align:center;opacity:0;visibility:hidden}
+.cap.on{opacity:1;visibility:visible}
+.cap.calm{background:none;color:var(--ink);transition:opacity .5s;bottom:auto;top:calc(50% + 180px)}
+.skip{position:absolute;top:44px;right:24px;z-index:3;background:#000;color:#fff;padding:9px 16px 11px;font-size:18px;text-decoration:none}.skip:hover{text-decoration:underline}
+.skip.off{visibility:hidden}.chaos :focus-visible{outline-color:#ffb000}
+#one{position:absolute;left:50%;top:50%;width:min(500px,86vw);height:290px;translate:-50% calc(-50% - 24px);padding:26px 30px;display:flex;flex-direction:column;justify-content:space-between;opacity:0}
+#one div{display:flex;justify-content:space-between;font-size:18px}#one .mid{display:block;margin:0;padding:0}#one .mid span{color:var(--red)}
+
+.two{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:76px;align-items:center}
+.idx{list-style:none;padding:0;margin-top:34px;border-top:1px solid #a9acab}
+.idx button{width:100%;display:flex;justify-content:space-between;gap:16px;text-align:left;padding:13px 0 15px;border-bottom:1px solid #a9acab}
+.idx button span:last-child{white-space:nowrap;color:var(--mut)}.idx .o span:last-child{color:var(--red)}
+.idx button:hover,.idx [aria-current=true]{padding-left:12px;background:var(--room2)}.idx button{transition:padding .3s var(--ease)}
+.rolo{position:relative;height:600px;perspective:1500px;perspective-origin:50% 25%}
+.rc{position:absolute;left:4%;right:4%;top:120px;height:372px;padding:26px 32px 40px;transform-origin:50% calc(100% + 34px);transition:transform .75s var(--ease),opacity .5s,filter .6s;display:flex;flex-direction:column;border-radius:3px;
+ -webkit-mask:radial-gradient(circle 9px at 33% calc(100% - 13px),#0000 97%,#000) intersect,radial-gradient(circle 9px at 67% calc(100% - 13px),#0000 97%,#000);mask:radial-gradient(circle 9px at 33% calc(100% - 13px),#0000 97%,#000) intersect,radial-gradient(circle 9px at 67% calc(100% - 13px),#0000 97%,#000)}
+.rc h3{font-size:31px;letter-spacing:-.015em;line-height:1.1}.rc .w{color:var(--mut);margin-top:3px;line-height:1.3}
+.rc .d{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:20px;line-height:1.36;flex:1}
+.rc .b{display:flex;gap:24px;font-size:19px}
+.rod{position:absolute;left:0;right:0;bottom:88px;height:26px;background:linear-gradient(#f4f5f5,#9fa3a5 38%,#5d6163 70%,#8b8f91);border-radius:13px;box-shadow:0 22px 28px -8px rgba(25,26,28,.5)}
+.rod:before,.rod:after{content:"";position:absolute;top:-24px;width:34px;height:74px;border-radius:7px;background:repeating-linear-gradient(#2b2d30 0 3px,#0f1012 3px 6px)}.rod:before{left:-8px}.rod:after{right:-8px}
+.empty{position:absolute;inset:120px 4% auto;padding:60px 32px;text-align:center}
+
+.white{background:var(--card)}
+.qs{margin-top:50px;border-top:1px solid var(--ink)}.q{border-bottom:1px solid var(--line)}
+.q>button{width:100%;text-align:left;padding:20px 0 23px;font-size:clamp(1.55rem,2.7vw,2.15rem);letter-spacing:-.015em;line-height:1.15;display:flex;justify-content:space-between;gap:24px;align-items:center}.q>button:hover{color:var(--red)}
+.q svg{flex:none;transition:transform .35s var(--ease)}.q>button[aria-expanded=true] svg{transform:rotate(45deg)}
+.a{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .4s var(--ease),visibility .4s}.a.on{grid-template-rows:1fr;visibility:visible}.a>div{overflow:hidden}
+.a p{font-size:23px;max-width:56ch}.a p+p{font-size:18px;color:var(--mut);margin:8px 0 28px}
+
+.sum{font-size:clamp(2.1rem,4.8vw,4.1rem);letter-spacing:-.025em;line-height:1.28;max-width:22ch;text-wrap:initial}
+.st{display:inline-block;border-bottom:2px solid var(--ink);white-space:nowrap;line-height:1.1}
+.st button{width:44px;height:44px;display:inline-grid;place-items:center;vertical-align:middle}.st button:hover{background:var(--room2)}
+.sum mark{background:none;color:var(--red);white-space:nowrap}
+.prepc{padding:34px 40px 26px}.prepc h3{font-size:34px;letter-spacing:-.015em;line-height:1.1}.prepc>p{color:var(--mut)}
+.prepc dl{margin-top:20px}.prepc dl div{padding:13px 0 15px;border-top:1px solid var(--line)}.prepc dt{color:var(--mut);font-size:18px}.prepc dd{margin:0;font-size:23px;line-height:1.3}
+
+.desk{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:64px}
+.desk article{min-height:330px;padding:26px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:26px;transition:rotate .5s var(--ease),translate .5s var(--ease)}
+.desk article:nth-child(1){rotate:-1.6deg}.desk article:nth-child(2){rotate:.7deg;translate:0 22px}.desk article:nth-child(3){rotate:2deg;translate:0 -6px}
+.desk article:hover{rotate:0deg}
+.desk h3{font-size:19px}.desk .w{font-size:29px;line-height:1.12;letter-spacing:-.015em}.desk .v{font-size:19px;line-height:1.35;color:var(--mut)}
+
+.tbl{margin-top:50px;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:780px}
+th,td{text-align:left;font-weight:500;padding:17px 24px 20px 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.3}
+thead th{border-color:var(--ink)}td{color:var(--mut);width:25%}tbody th{width:20%}td:last-child,th:last-child{color:var(--ink);width:30%;padding-right:0;font-weight:700}
+.fit{display:grid;grid-template-columns:1.4fr 1fr;gap:76px;margin-top:80px}.fit h3{font-size:27px;letter-spacing:-.01em;margin-bottom:14px}.fit ul{list-style:none;padding:0}.fit li{padding:11px 0 13px;border-top:1px solid var(--line)}.fit div+div li{color:var(--mut)}
+.faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:76px}.faq dt{font-size:26px;letter-spacing:-.01em;line-height:1.2}.faq dd{margin:6px 0 34px;color:var(--mut);max-width:56ch}
+.end{padding:40px 0 60px}.end .card{max-width:820px;min-height:440px;margin:0 auto;padding:34px 42px;display:flex;flex-direction:column;justify-content:space-between;gap:36px}
+.end .r{display:flex;justify-content:space-between;gap:20px;font-size:19px;flex-wrap:wrap}.end .c{text-align:center}.end h2{margin:0 auto;max-width:none}.end .c p{margin:16px auto 28px;max-width:40ch}
+@media(max-width:920px){
+ body{font-size:20px}section{padding:88px 0}.wrap{padding:0 20px}nav{padding:16px 0}nav a.n:not(.k){display:none}
+ .hero{padding:20px 0 80px}.hero .wrap,.two,.faq,.fit{grid-template-columns:minmax(0,1fr);gap:44px}
+ #demo{padding:22px 22px 20px}.rec div{grid-template-columns:92px 1fr}.mid b{font-size:32px}.said{font-size:22px}
+ .rolo{height:560px}.rod{bottom:44px}.rc{left:3%;right:3%;top:76px;height:420px;padding:20px 20px 40px}.rc .d{font-size:18px}.rc h3{font-size:26px}.rc .b{gap:18px}
+ .desk{grid-template-columns:1fr;gap:20px}.desk article{min-height:270px}.desk article:nth-child(n){translate:none}
+ .prepc{padding:24px}.end .card{padding:24px}.chaos{height:440vh}#one{padding:20px 22px;height:270px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top"><svg viewBox="0 0 36 22" width="36" fill="none" stroke="#191a1c" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="10"/><circle cx="25" cy="11" r="10"/></svg>Valence</a>
+<a class="n" href="#morning">Your morning</a><a class="n" href="#uses">Who it’s for</a><a class="n" href="#faq">Questions</a><a class="n k" href="#demo" data-own>Log a call</a></div></nav>
+<main id="top">
+<div class="hero"><div class="wrap">
+ <div><h1>“Circle back in January,” they said. It’s March.</h1>
+ <p class="sub">You’re 43 investor calls into the raise. Talk for 20 seconds after each one. Valence keeps what they said and what you promised, then tells you each morning who to chase.</p>
+ <div class="acts"><button class="btn" id="play">Watch a 20 second log</button><a class="link" href="#demo" data-own>Type your own call</a></div></div>
+ <div class="card" id="demo" aria-live="polite"></div>
+</div></div>
+
+<section class="chaos" id="chaos" aria-label="What a raise feels like without Valence"><div class="pin" id="pin">
+ <canvas id="cv" aria-hidden="true"></canvas><a class="skip off" href="#morning" id="skip">Skip the noise</a>
+ <div class="card" id="one"><div><span>Tuesday 9 March</span><span>9:00</span></div><p class="mid"><b>Arjun</b><span>You owe him the cohort data</span></p><div><span>Growth fund partner</span><span>Before Thursday</span></div></div>
+ <p class="cap">By the tenth call, your head looks like this.</p>
+ <p class="cap">Everyone said maybe. You can’t tell which ones are moving.</p>
+ <p class="cap">Then you tell Valence what happened.</p>
+ <p class="cap calm">It hands you one card.</p>
+</div></section>
+
+<section id="morning"><div class="wrap two">
+ <div><h2>Who to chase today, one card at a time</h2><p class="lede">People you owe something to come first, then anyone who’s gone quiet. The follow-up is written from your last call. You read it and press send.</p><ul class="idx" id="idx"></ul></div>
+ <div class="rolo" id="rolo"></div>
+</div></section>
+
+<section class="white"><div class="wrap"><h2>Ask it what you’d normally scroll WhatsApp for</h2><p class="lede">Every answer shows the call it came from.</p><div class="qs" id="qs"></div></div></section>
+
+<section><div class="wrap two"><div><h2>Two minutes before the call, read this</h2><p class="lede">Meera has met plenty of founders since you last spoke. She shouldn’t have to explain her worry again.</p></div>
+ <div class="card prepc"><h3>Meera, family office</h3><p>Today at 11:00. You’ve spoken twice.</p><dl>
+ <div><dt>Where you left off</dt><dd>She asked if a hospital group would sign. You said by February.</dd></div>
+ <div><dt>What changed since</dt><dd>They signed. The round went from ₹12 crore to ₹15 crore.</dd></div>
+ <div><dt>What she cares about</dt><dd>Who else is in, and how fast the board decides</dd></div>
+ <div><dt>Start with</dt><dd>“You asked about the hospital group. They signed.”</dd></div></dl></div>
+</div></section>
+
+<section class="white"><div class="wrap"><p class="sum" id="sum"></p><p class="lede">Change the numbers to yours. Quiet doesn’t always mean no. Some of them are waiting for something you said you’d send.</p></div></section>
+
+<section id="uses"><div class="wrap"><h2>It happens in sales, fundraising and investing</h2><div class="desk">
+ <article class="card"><h3>Founder</h3><p class="w">“Circle back in January,” they said. It’s March.</p><p class="v">Valence puts that investor on your list the week they asked for, with what they wanted to see first.</p></article>
+ <article class="card"><h3>Sales</h3><p class="w">“Call me after Diwali,” she said. It’s December.</p><p class="v">Valence reminds you when the date comes, and tells you her husband hadn’t seen the second layout.</p></article>
+ <article class="card"><h3>Investor</h3><p class="w">“We’ll be raising in six months,” he said. Someone else led it.</p><p class="v">Valence brings the founder back up before month six, with the numbers he gave you the first time.</p></article>
+</div></div></section>
+
+<section class="white"><div class="wrap"><h2>Your CRM is empty because filling it in is a second job</h2>
+ <p class="lede">Sales CRMs were made for teams working through thousands of leads. You have 60 investors, and you can’t replace the ones you lose.</p>
+ <div class="tbl" tabindex="0" role="region" aria-label="Comparison"><table><thead><tr><th></th><th>Spreadsheet and WhatsApp</th><th>Sales CRM</th><th>Valence</th></tr></thead><tbody>
+ <tr><th>Right after a call</th><td>You’ll update it tonight. You won’t.</td><td>Open the contact, pick a stage, fill the fields</td><td>Talk for 20 seconds on the way to the next one</td></tr>
+ <tr><th>What they said</th><td>In your head, or a voice note to your co-founder</td><td>“Good call, follow up”</td><td>Their words, their number and their worry</td></tr>
+ <tr><th>When they go quiet</th><td>You notice three weeks later</td><td>A task you set for yourself, if you set it</td><td>Their card is at the front, with the days counted</td></tr>
+ <tr><th>When your partner takes the call</th><td>“Can you brief me quickly?”</td><td>They read a stage name</td><td>They read the same brief you would</td></tr></tbody></table></div>
+ <div class="fit"><div><h3>You’ll use it daily if</h3><ul><li>One yes changes your year</li><li>It takes five or more conversations to get to that yes</li><li>You’ve opened a call with “sorry, remind me where we left off”</li><li>The pipeline lives in your head, and your team keeps asking you for it</li></ul></div>
+ <div><h3>Skip it if</h3><ul><li>You send thousands of cold emails a week</li><li>People buy from you without talking to you</li><li>You want call centre reporting</li></ul></div></div>
+</div></section>
+
+<section id="faq"><div class="wrap faq"><h2>Fair questions</h2><dl>
+ <dt>Does it record my calls?</dt><dd>No. You talk after the call, so nobody on the other end sees a bot join. If you already have a transcript, paste it in and Valence pulls out the promises, the claims to check and the next steps.</dd>
+ <dt>What about email and meetings?</dt><dd>A Save button sits inside Gmail and Google Calendar in Chrome. One click logs the thread or the meeting against everyone who was on it.</dd>
+ <dt>I’ve quit every CRM I’ve tried. Why would I keep this up?</dt><dd>You probably quit because you were typing for a report nobody read. Here you talk for 20 seconds, and the next morning it hands you a name you’d have missed.</dd>
+ <dt>Will it message people for me?</dt><dd>It writes the draft. You read it, change it and press send.</dd>
+</dl></div></section>
+
+<div class="end"><div class="wrap"><div class="card"><div class="r"><span>Valence</span><span>People and numbers on this page are samples.</span></div>
+ <div class="c"><h2>Who did you last speak to?</h2><p>Write down what they said while you still remember it.</p><a class="btn" href="#demo" data-own>Log that call</a></div>
+ <div class="r"><span>Remembers every call</span><span>Tells you who to chase</span></div></div></div></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const S={who:'Arjun',say:'Okay, that was Arjun. He liked the retention but he’s stuck on gross margin. Wants the cohort data before their partner meeting on Thursday. Said they won’t lead, but they’ll put in two crore if someone else does. I said I’d send it tonight.',
+ said:['Likes the retention, stuck on gross margin','Won’t lead. ₹2 crore if someone else does'],owe:'Cohort data, tonight',when:'Wednesday, a day before their partner meeting'};
+const R=[['Arjun, growth fund partner','You owe him',1,'You promised cohort data last night. Their partner meeting is on Thursday.','Hi Arjun, here’s the cohort data I promised. Gross margin by product is on the second tab, since that’s where you had doubts. Happy to take ten minutes before Thursday if your partners have questions.'],
+['Kabir, angel','You owe him',1,'Said yes to ₹1 crore on the phone 5 days ago. He flies on the 18th and hasn’t got the papers.','Hi Kabir, thank you again for backing us. The papers are attached so you can sign before you fly on the 18th. Call me if anything looks off.'],
+['Meera, family office','57 days quiet',0,'Said to circle back at the end of January. Nobody did.','Hi Meera, you asked me to come back at the end of January and I’m late. Since we spoke we’ve signed the hospital group you asked about, and the round is now ₹15 crore. Could we speak this week?'],
+['Nisha, seed fund','10 days quiet',0,'Waiting for the second customer you said you’d introduce.','Hi Nisha, sorry for the wait. The second customer is Priya, who runs operations at a clinic chain. She’s free on Thursday or Friday afternoon. Shall I connect you both?']];
+const Q=[['Who said they’d follow but not lead?','Three people. Arjun at ₹2 crore, Dev at ₹1 crore, and Farah, who didn’t give a number.','Your call notes from 8 March, 26 February and 19 February'],
+['What round size did I tell Meera?','₹12 crore, on 11 January. You’ve said ₹15 crore to everyone since 2 February, so tell her before she hears it from someone else.','Your call with Meera, 11 January'],
+['Did I ever send Nisha the second customer?','No. She asked for two customers to call. You sent one name on 27 February and said the other was coming.','Your call on 25 February, your email on 27 February'],
+['Who has asked about gross margin?','Four investors, and all four asked in the last two weeks. Arjun and Dev wanted it by product.','Four call notes since 22 February']];
+let timer,own=null,gone={},at=0;
+
+/* call card */
+const D=$('#demo');
+const top2=(a,b)=>{const h=el('header');h.append(el('span','',a));h.append(typeof b=='string'?el('span','',b):b);D.append(h)};
+function idle(){clearTimeout(timer);D.innerHTML='';top2('Valence','Call ended, 24 min');const m=el('div','mid');m.append(el('b','','Arjun'),el('span','','Growth fund partner'));
+ const f=el('footer'),r=el('button','rec-b');r.append(el('i'),el('span','','Say what happened'));r.onclick=play;const t=el('button','link','Type your own');t.onclick=typeOwn;f.append(r,t);D.append(m,f)}
+function play(){clearTimeout(timer);D.innerHTML='';D.setAttribute('aria-live','off');const l=el('span','live');l.append(el('i'),document.createTextNode('Listening'));top2('Arjun',l);
+ const p=el('p','said'),f=el('footer'),k=el('button','link','Skip to the result');k.onclick=()=>done();f.append(el('span'),k);D.append(p,f);if(innerWidth<920)D.scrollIntoView({block:'start'});
+ if(calm){p.textContent=S.say;return}const w=S.say.split(' ');let i=0;(function t(){if(i>=w.length){timer=setTimeout(done,900);return}p.textContent+=(i?' ':'')+w[i];const x=/[.,]$/.test(w[i++]);timer=setTimeout(t,x?330:125)})()}
+function done(o){clearTimeout(timer);const d=o||S;D.innerHTML='';D.setAttribute('aria-live','polite');top2(d.who,'Logged');const l=el('dl','rec');
+ const add=(t,v,k)=>{const r=el('div',k);r.append(el('dt','',t));[].concat(v).forEach(x=>r.append(el('dd','',x)));l.append(r)};
+ add('They said',d.said);add('You owe them',d.owe,d.none?'':'owe');add('Chase on',d.when);D.append(l);
+ const f=el('footer'),a=el('a','btn','See tomorrow’s card');a.href='#morning';const r=el('button','link',o?'Log another':'Type your own');r.onclick=typeOwn;f.append(a,r);D.append(f)}
+function typeOwn(){clearTimeout(timer);D.innerHTML='';top2('Your last call','Stays on this page');const lb=el('label','','Who was it, and what did they say?');lb.htmlFor='ta';const t=el('textarea');t.id='ta';t.placeholder='Spoke to Rahul. He wants the revised price before Friday. I said I’d send it tomorrow.';
+ const e=el('p','err');e.setAttribute('role','alert');const f=el('footer'),g=el('button','btn','Log it'),k=el('button','link','Back to Arjun');k.onclick=idle;
+ g.onclick=()=>{if(t.value.trim().split(/\s+/).length<4){e.textContent='Add a sentence about what they said, then log it.';t.focus();return}own=parse(t.value);delete gone.own;at=0;rolo();done(own)};
+ f.append(g,k);D.append(lb,t,el('p','note','This sample page sorts your note with simple rules. The product reads it with AI.'),e,f);t.focus({preventScroll:true})}
+function parse(x){const s=x.replace(/\s+/g,' ').split(/(?<=[.!?])\s+/).map(v=>v.trim().replace(/[.!]+$/,'')).filter(Boolean);
+ const mine=/\b(I|we)(['’]ll|['’]d| will| said| told| promised| owe| need to| have to| should)\b/i;
+ const m=x.match(/\b(?:to|with|was|called|met|from)\s+((?:Mr|Mrs|Ms|Dr)\.?\s+[A-Z][a-z]+|[A-Z][a-z]+)/)||x.match(/^([A-Z][a-z]+)\s+(?:said|wants|asked|is|called|liked)/);
+ const w=x.match(/\b(?:(?:by|before|after|on|until|in)\s+)?(?:next\s+)?(tonight|tomorrow|today|next week|next month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december|diwali|the \d+(?:st|nd|rd|th)|\d+(?:st|nd|rd|th))\b/i);
+ const o=s.filter(v=>mine.test(v));let said=s.filter(v=>!mine.test(v)&&v.split(' ').length>3).slice(0,2);if(!said.length)said=[s[0]];
+ return{who:m?m[1]:'Your last call',said,owe:o.length?o.slice(0,2):'Nothing you mentioned',none:!o.length,when:w?w[0][0].toUpperCase()+w[0].slice(1):'In 7 days, since you didn’t give a date'}}
+
+/* rolodex */
+let cards=[];
+function rolo(){let L=R.map((r,i)=>[i,...r]);if(own)L.unshift(['own',own.who,own.none?'Just logged':'You owe them',own.none?0:1,own.said.join('. ')+'.',own.none?'You didn’t mention a promise, so Valence will ask you again in 7 days.':'What you said: “'+[].concat(own.owe).join('. ')+'.” When: '+own.when.toLowerCase()+'.']);
+ L=L.filter(r=>!gone[r[0]]);const I=$('#idx'),B=$('#rolo');I.innerHTML='';B.innerHTML='';cards=[];at=Math.min(at,Math.max(0,L.length-1));
+ if(!L.length){const e=el('div','card empty');e.append(el('h3','','Nobody is waiting on you.'));const u=el('button','link','Put the cards back');u.onclick=()=>{gone={};at=0;rolo()};e.append(u);B.append(e);return}
+ L.forEach(([id,n,tag,o,why,dr],i)=>{const li=el('li'),b=el('button',o?'o':'');b.append(el('span','',n),el('span','',tag));b.onclick=()=>{at=i;turn()};li.append(b);I.append(li);
+  const c=el('div','card rc');c.append(el('h3','',n),el('p','w',why),el('p','d',dr));const f=el('div','b');
+  const go=()=>{gone[id]=1;rolo()},d=el('button','link','Done'),l=el('button','link','In 3 days'),x=el('button','link',i<L.length-1?'Next card':'First card');d.onclick=go;l.onclick=go;x.onclick=()=>{at=(i+1)%L.length;turn()};x.style.marginLeft='auto';f.append(d,l,x);c.append(f);B.append(c);cards.push([c,b])});
+ B.append(el('div','rod'));turn()}
+function turn(){cards.forEach(([c,b],i)=>{const k=i-at;b.setAttribute('aria-current',k==0);c.inert=k!=0;c.style.zIndex=k<0?60+k:50-k;
+ c.style.transform=k<0?'rotateX(-105deg)':`translateY(${-k*24}px) translateZ(${-k*46}px) rotateX(${k*5}deg)`;c.style.opacity=k<0?0:1;c.style.filter=k>0?`brightness(${1-k*.055})`:'none'})}
+
+/* questions and sum */
+Q.forEach(([q,a,s],i)=>{const r=el('div','q'),b=el('button','',q);b.insertAdjacentHTML('beforeend','<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>');
+ const x=el('div','a'),y=el('div');x.id='a'+i;b.setAttribute('aria-controls','a'+i);y.append(el('p','',a),el('p','',s));x.append(y);const o=v=>{b.setAttribute('aria-expanded',v);x.classList.toggle('on',v)};o(i==0);b.onclick=()=>o(b.getAttribute('aria-expanded')!='true');r.append(b,x);$('#qs').append(r)});
+const V={a:2,n:5},cr=v=>'₹'+Math.round(v*10)/10+' crore';
+function sum(){const p=$('#sum');p.innerHTML='';const step=(k,t,s,min)=>{const w=el('span','st'),mk=(g,l)=>{const b=el('button');b.setAttribute('aria-label',l);b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="'+(g>0?'M12 5v14M5 12h14':'M5 12h14')+'"/></svg>';b.dataset.k=k+g;b.onclick=()=>{V[k]=Math.max(min,V[k]+g*s);sum();p.querySelector('[data-k="'+k+g+'"]').focus()};return b};w.append(mk(-1,k=='a'?'Smaller cheque':'Fewer investors'),el('span','',t),mk(1,k=='a'?'Bigger cheque':'More investors'));return w};
+ p.append('A typical cheque is ',step('a',cr(V.a),.5,.5),'. ',step('n',''+V.n,1,2),' investors have gone quiet. That’s ',el('mark','',cr(V.a*V.n)),' you’re waiting to hear about.')}
+
+/* trading floor */
+const cv=$('#cv'),g=cv.getContext('2d'),pin=$('#pin'),sec=$('#chaos'),caps=[...document.querySelectorAll('.cap')];
+let W,H,P=0,seen=false,small;
+const G='#1fd655',RD='#ff3b30',AM='#ffb000',CY='#4fc3f7';
+const wins=[[.03,.09,.3,.36,'candle','ARJUN  maybe 2 cr'],[.62,.07,.35,.3,'line','Who is actually in?'],[.3,.2,.34,.4,'book','Promises made'],[.66,.42,.31,.36,'candle','MEERA  57 days quiet'],[.02,.5,.33,.34,'heat','43 investors'],[.36,.05,.24,.24,'bars','Calls per day'],
+[.4,.36,.27,.2,'msg','Did you send Nisha the second customer?'],[.17,.3,.29,.33,'candle','DEV  liked it, maybe'],[.57,.24,.26,.3,'line','Round size told to people'],[.1,.63,.27,.2,'msg','Who said they would follow but not lead?'],[.44,.56,.3,.3,'book','Waiting on you'],[.78,.2,.2,.3,'bars','Unread'],[.7,.63,.27,.2,'msg','Kabir flies on the 18th. Papers sent?'],[.25,.12,.27,.2,'msg','What did you tell Meera the round was?']]
+ .map((w,i)=>({r:w,d:Array.from({length:46},()=>Math.random()),i}));
+const book=[['ARJUN','cohort data','TONIGHT'],['KABIR','papers','LATE'],['NISHA','2nd customer','10 D'],['MEERA','call back','57 D'],['DEV','margin split','???'],['FARAH','board note','19 D'],['TARA','deck v7','v6?'],['IMRAN','intro','WHO'],['LEENA','references','5 D'],['VIKRAM','cap table','3 D']];
+const tape='ARJUN ▲ 2 cr if someone leads     MEERA ▼ 57 days     KABIR ▲ said yes, no papers     NISHA ▼ 10 days     DEV ▲ maybe     FARAH ▼ asked about the board     “circle back in January”     “send us the deck”     “love it, keep us posted”     “let me check with my partners”     '.replace(/[▲▼]/g,m=>m=='▲'?'+':'-');
+const big=Array.from({length:120},()=>.5);
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>(x=cl(x))*x*(3-2*x),mix=(a,b,t)=>a+(b-a)*t;
+function size(){const r=Math.min(devicePixelRatio||1,2);W=pin.clientWidth;H=pin.clientHeight;small=W<720;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);draw(0)}
+function walk(a,v){let n=a[a.length-1]+(Math.random()-.5)*v;if(n<.05||n>.95)n=.5+(Math.random()-.5)*.5;a.shift();a.push(n)}
+function clip(s,w){while(s.length>1&&g.measureText(s).width>w)s=s.slice(0,-1);return s}
+function chart(o,x,y,w,h,f,t){const d=o.d,n=d.length,Y=v=>y+h*(1-mix(v,.5,f)),k=o.r[4],fs=small?10:13;g.font=`${fs}px Term`;g.textBaseline='middle';
+ if(k=='candle'||k=='line'||k=='bars'){g.strokeStyle='#2a2a2a';g.lineWidth=1;g.beginPath();for(let i=1;i<5;i++){g.moveTo(x,y+h*i/5);g.lineTo(x+w,y+h*i/5)}g.stroke()}
+ if(k=='candle'){const s=w/n;for(let i=1;i<n;i++){const a=Y(d[i-1]),b=Y(d[i]),e=(1-f)*h*.07;g.fillStyle=b<a?G:RD;const X=x+i*s;g.fillRect(X+s*.4,Math.min(a,b)-e,1,Math.abs(a-b)+2*e);g.fillRect(X+1,Math.min(a,b),s-2,Math.max(1.5,Math.abs(a-b)))}
+  g.font=`700 ${small?15:24}px Term`;g.fillStyle=d[n-1]>d[n-2]?G:RD;g.textAlign='right';g.fillText((d[n-1]>d[n-2]?'+':'-')+(Math.abs(d[n-1]-d[n-2])*99).toFixed(2),x+w-6,y+18);g.textAlign='left'}
+ if(k=='line')[AM,CY,'#fff'].forEach((c,j)=>{g.strokeStyle=c;g.lineWidth=1.8;g.beginPath();for(let i=0;i<n;i++)g.lineTo(x+w*i/(n-1),Y((d[(i+j*13)%n]+d[i]*(j+1))/(j+2)));g.stroke()});
+ if(k=='bars'){const s=w/n*2;for(let i=0;i<n/2;i++){const b=mix(d[i*2],.02,f)*h;g.fillStyle=i%5==2?RD:AM;g.fillRect(x+i*s+1,y+h-b,s-3,b)}}
+ if(k=='book'){const rh=small?17:23,m=Math.floor(h/rh);for(let i=0;i<m;i++){const r=book[(i+Math.floor(t/420)+o.i)%book.length],yy=y+i*rh+rh/2;if((i*7+Math.floor(t/420))%9==0){g.fillStyle='#4a1010';g.fillRect(x,yy-rh/2,w,rh)}g.fillStyle=AM;g.fillText(r[0],x+6,yy);g.fillStyle='#ddd';g.fillText(clip(r[1],w*.4),x+w*.3,yy);g.fillStyle=i%3?RD:G;g.textAlign='right';g.fillText(r[2],x+w-6,yy);g.textAlign='left'}}
+ if(k=='heat'){const c=small?5:7,rr=6;for(let i=0;i<c*rr;i++){const v=mix(d[i%n],.5,f);g.fillStyle=v>.5?`rgb(10,${50+v*150|0},50)`:`rgb(${230-v*230|0},25,28)`;const X=x+i%c*w/c,YY=y+(i/c|0)*h/rr;g.fillRect(X+1,YY+1,w/c-2,h/rr-2);g.fillStyle='#fff';g.fillText(clip(book[i%10][0],w/c-8),X+5,YY+h/rr/2)}}}
+function win(o,x,y,w,h,f,t){const msg=o.r[4]=='msg',tb=small?20:26;g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x+5,y+7,w,h);g.fillStyle='#d4d0c8';g.fillRect(x,y,w,h);g.fillStyle='#fff';g.fillRect(x,y,w,1);g.fillRect(x,y,1,h);g.fillStyle='#55534e';g.fillRect(x,y+h-1,w,1);g.fillRect(x+w-1,y,1,h);
+ const gr=g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,o.i%4==3?'#7a1010':'#0b246a');gr.addColorStop(1,o.i%4==3?'#c0504d':'#7fa6d9');g.fillStyle=gr;g.fillRect(x+3,y+3,w-6,tb);
+ g.fillStyle='#fff';g.font=`700 ${small?10:13}px Term`;g.textBaseline='middle';g.textAlign='left';g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillText(clip(msg?'Reminder':o.r[5],w-40),x+10,y+4+tb/2);
+ g.fillStyle='#d4d0c8';g.fillRect(x+w-tb-1,y+6,tb-6,tb-6);g.strokeStyle='#000';g.lineWidth=1.6;g.beginPath();const cx=x+w-tb/2-4,cy=y+3+tb/2;g.moveTo(cx-4,cy-4);g.lineTo(cx+4,cy+4);g.moveTo(cx+4,cy-4);g.lineTo(cx-4,cy+4);g.stroke();
+ if(msg){const fs=small?11:15;g.font=`${fs}px Term`;g.fillStyle='#000';let L='',yy=y+tb+fs*1.7;o.r[5].split(' ').forEach(q=>{if(g.measureText(L+q).width>w-32){g.fillText(L,x+16,yy);yy+=fs*1.4;L=''}L+=q+' '});g.fillText(L,x+16,yy);
+  ['Yes','No','Not sure'].forEach((b,i)=>{const bw=Math.min(92,(w-40)/3),X=x+w/2-bw*1.5-6+i*(bw+6),Y=y+h-(small?28:38);g.fillStyle='#ece9e2';g.fillRect(X,Y,bw,small?20:26);g.strokeStyle='#444';g.lineWidth=1;g.strokeRect(X+.5,Y+.5,bw,small?20:26);g.fillStyle='#000';g.textAlign='center';g.font=`${small?9:13}px Term`;g.fillText(b,X+bw/2,Y+(small?11:14));g.textAlign='left'})}
+ else{g.fillStyle='#050505';g.fillRect(x+4,y+tb+6,w-8,h-tb-10);if(h>tb+40)chart(o,x+8,y+tb+12,w-16,h-tb-22,f,t)}g.restore()}
+function draw(t){const p=P,q=sm((p-.62)/.2),dk=sm((p-.02)/.1)*(1-sm((p-.72)/.1));g.fillStyle=`rgb(${mix(217,0,dk)|0},${mix(219,0,dk)|0},${mix(218,0,dk)|0})`;g.fillRect(0,0,W,H);
+ const cw=Math.min(500,W*.86),ch=innerWidth<=920?270:290,cx=W/2-cw/2,cy=H/2-ch/2-24,amp=sm((p-.01)/.12)*(1-q);
+ if(p<.9){const wd=W*(1-sm((p-.76)/.1));g.lineWidth=mix(1.5,3,dk);g.strokeStyle=dk>.5?(big[119]>big[112]?G:RD):'#191a1c';g.beginPath();big.forEach((v,i)=>g.lineTo(W/2-wd/2+wd*i/119,H/2-24+(.5-v)*H*.95*amp));g.stroke()}
+ const T=small?28:36;
+ wins.forEach((o,i)=>{if(small&&i%5==4&&i>5)return;const s=.05+i*.03;if(p<s)return;const qi=sm((p-.62-(13-i)*.004)/.15);if(qi>=1)return;let[x,y,w,h]=o.r;if(small){w*=1.75;h*=.72;x=x*.62-.03;y=.05+y*.86}
+  const j=calm?0:(1-qi)*cl((p-.2)*3)*(((t/90|0)+i*3)%7==0?5:0);x=mix(x*W+j,cx,qi);y=mix(y*H-j,cy,qi);w=mix(w*W,cw,qi);h=mix(h*H,ch,qi);g.globalAlpha=1-sm((qi-.75)/.25);win(o,x,y,w,h,q,t);g.globalAlpha=1});
+ const ta=sm((p-.12)/.06)*(1-sm((p-.62)/.08));if(ta>0){g.globalAlpha=ta;g.font=`700 ${small?13:17}px Term`;g.textBaseline='middle';g.textAlign='left';const tw=g.measureText(tape).width;[[0,.09,AM],[H-T,-.13,G]].forEach(([y,v,c])=>{g.fillStyle='#000';g.fillRect(0,y,W,T);g.fillStyle=c;let X=-(((t*v*(1+p*3))%tw)+tw)%tw;for(;X<W;X+=tw)g.fillText(tape,X,y+T/2)});g.globalAlpha=1}}
+let last=0;
+function scroll(){const r=sec.getBoundingClientRect();P=cl(-r.top/(r.height-innerHeight));const on=r.top<innerHeight&&r.bottom>0;
+ const k=P<.05?-1:P<.32?0:P<.6?1:P<.79?2:P>.88?3:-1;caps.forEach((c,i)=>c.classList.toggle('on',i==k));$('#one').style.opacity=sm((P-.78)/.07);$('#skip').classList.toggle('off',P<.05||P>.7);
+ if(on&&!seen){seen=true;if(!calm)requestAnimationFrame(loop)}seen=on;if(calm&&on)draw(0)}
+function loop(t){if(!seen)return;if(t-last>55){last=t;const v=.16+P*.5;wins.forEach(o=>walk(o.d,v*(o.r[4]=='heat'?1.4:1)));walk(big,.14+P*.3)}draw(t);requestAnimationFrame(loop)}
+if(calm)wins.forEach(o=>{for(let i=0;i<46;i++)walk(o.d,.3)});
+addEventListener('scroll',scroll,{passive:true});addEventListener('resize',()=>{size();scroll()});document.fonts.ready.then(()=>{size();scroll()});
+
+document.querySelectorAll('[data-own]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();typeOwn();D.scrollIntoView({block:innerWidth<920?'start':'center'})}));
+$('#play').onclick=play;idle();rolo();sum();
+</script></body></html>
