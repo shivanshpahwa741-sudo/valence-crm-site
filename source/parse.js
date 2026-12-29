@@ -1,0 +1,7 @@
+const todo=s=>{const t=s.replace(/^(?:and |but |so )?(?:(?:I|we)\s+(?:said|told \w+|promised)(?: that)?\s+)?(?:(?:I|we)(?:['’]ll|['’]d| will| need to| have to| should| owe \w+)\s+|to\s+)/i,'');return t[0].toUpperCase()+t.slice(1)};
+function parse(x){const s=x.replace(/\s+/g,' ').split(/(?<=[.!?])\s+/).map(v=>v.trim().replace(/[.!]+$/,'')).filter(Boolean);
+ const mine=/\b(I|we)(['’]ll|['’]d| will| said| told| promised| owe| need to| have to| should)\b/i;
+ const m=x.match(/\b(?:to|with|was|called|met|from)\s+((?:Mr|Mrs|Ms|Dr)\.?\s+[A-Z][a-z]+|[A-Z][a-z]+)/)||x.match(/^([A-Z][a-z]+)\s+(?:said|wants|asked|is|called|liked)/);
+ const w=x.match(/\b(?:(?:by|before|after|on|until|in)\s+)?(?:next\s+)?(tonight|tomorrow|today|next week|next month|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december|diwali|the \d+(?:st|nd|rd|th)|\d+(?:st|nd|rd|th))\b/i);
+ const o=s.filter(v=>mine.test(v));let said=s.filter(v=>!mine.test(v)&&v.split(' ').length>3).slice(0,2);if(!said.length)said=[s[0]];
+ const f=[[0,'They said',said.join('. ')]];if(o.length)f.push([0,'You said',o.slice(0,2).join('. '),1]);f.push([0,'Call back',w?w[0][0].toUpperCase()+w[0].slice(1):'In a week']);return{who:m?m[1]:'Your last call',f,owe:o[0]&&todo(o[0]),said}}
